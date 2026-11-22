@@ -191,7 +191,7 @@ export const App: React.FC = () => {
           </div>
         );
       case 'calculations':
-        return <CalculationsPlaceholder />;
+        return <CalculationsPlaceholder result={cycleResult} vm={vm} />;
       default:
         return null;
     }
