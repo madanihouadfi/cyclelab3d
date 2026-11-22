@@ -61,46 +61,75 @@ export interface CameraShot {
   target: [number, number, number];
 }
 
+export type CameraPresetId = 'overview' | 'gasTrain' | 'hrsg' | 'steamCooling';
+
 export const CAMERA_OVERVIEW_SHOT: CameraShot = {
-  position: [-0.2, 7.6, 14.8],
-  target: [-0.2, 1.1, 0.2],
+  position: [4.6, 9.4, 24.4],
+  target: [2.2, 1.35, 0.2],
 };
 
+export const CAMERA_PRESETS: Record<CameraPresetId, CameraShot> = {
+  overview: CAMERA_OVERVIEW_SHOT,
+  gasTrain: {
+    position: [1.0, 3.1, 6.8],
+    target: [1.0, 1.25, -0.8],
+  },
+  hrsg: {
+    position: [7.8, 3.8, 8.6],
+    target: [8.4, 2.25, -0.8],
+  },
+  steamCooling: {
+    position: [-7.6, 4.0, 8.8],
+    target: [-7.8, 1.0, 0.8],
+  },
+};
+
+export const ENERGY_FLOW_ORDER: ComponentId[] = [
+  'compressor',
+  'combustor',
+  'gasTurbine',
+  'hrsg',
+  'steamTurbine',
+  'condenser',
+  'pump',
+  'generator',
+];
+
 /**
- * Pre-computed camera close-up positions and look-at targets for Showcase Mode zoom.
+ * Pre-computed camera close-up positions and look-at targets for Showcase Mode & component selection.
  */
 export const COMPONENT_CAMERA_SHOTS: Record<ComponentId, CameraShot> = {
   steamTurbine: {
-    position: [-8.6, 2.7, 3.6],
-    target: [-8.6, 0.85, -0.8],
+    position: [-7.4, 2.6, 3.6],
+    target: [-8.2, 1.05, -0.8],
   },
   generator: {
-    position: [-5.2, 2.6, 3.6],
-    target: [-5.2, 0.85, -0.8],
+    position: [-4.6, 2.6, 4.0],
+    target: [-4.8, 0.85, -0.8],
   },
   compressor: {
-    position: [0.2, 3.1, 7.2],
-    target: [0.2, 1.65, -0.8],
+    position: [0.2, 2.8, 5.8],
+    target: [-1.0, 1.35, -0.8],
   },
   combustor: {
-    position: [0.8, 2.5, 3.4],
-    target: [0.8, 0.95, -0.8],
+    position: [1.4, 2.25, 3.9],
+    target: [1.1, 0.95, -0.8],
   },
   gasTurbine: {
-    position: [1.2, 3.2, 5.4],
-    target: [1.0, 1.55, -0.8],
+    position: [3.4, 2.5, 4.9],
+    target: [3.6, 1.05, -0.8],
   },
   hrsg: {
-    position: [7.6, 3.4, 5.2],
-    target: [7.6, 2.1, -0.8],
+    position: [7.8, 3.8, 8.6],
+    target: [8.4, 2.25, -0.8],
   },
   condenser: {
-    position: [-8.6, 2.2, 6.4],
-    target: [-8.6, 0.45, 2.5],
+    position: [-7.8, 2.3, 6.4],
+    target: [-8.1, 0.45, 2.5],
   },
   pump: {
-    position: [-2.2, 2.0, 5.8],
-    target: [-2.2, 0.45, 2.5],
+    position: [-1.8, 2.0, 5.6],
+    target: [-1.8, 0.45, 2.5],
   },
 };
 
@@ -367,10 +396,10 @@ const PIPE_ROUTE_DEFINITIONS: {
     waypoints: [
       [-2.55, 0.72, 2.5],
       [-2.55, 1.15, 2.5],
-      [8.45, 1.15, 2.5],
-      [8.45, 1.15, 0.25],
-      [8.45, 2.95, 0.25],
-      [7.6, 3.85, -0.45],
+      [8.95, 1.15, 2.5],
+      [8.95, 1.15, -0.15],
+      [8.95, 3.85, -0.15],
+      [7.95, 3.85, -0.45],
     ],
     valvePosition: [3.2, 1.15, 2.5],
   },

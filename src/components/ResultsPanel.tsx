@@ -10,62 +10,41 @@ interface ResultsPanelProps {
 const STATE_IDS: StatePointId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /**
- * Clean 5-card KPI row displayed directly below the 3D plant viewport (M6b Item 7):
- * GT power, ST power, Net power (teal accent), GT efficiency, Combined efficiency (teal accent).
+ * Compact horizontal tabular KPI telemetry cluster inside the bottom dock.
  */
 export const KpiStripCards: React.FC<ResultsPanelProps> = ({ vm }) => {
   const { t } = useLanguage();
   const { summary } = vm;
 
   return (
-    <section className="kpi-strip-row in-fade" aria-label={t.results.title}>
-      <div className="kpi-strip-card liquid-glass">
-        <div className="kpi-card-top">
-          <span className="kpi-mono-tag" aria-hidden="true">01 // BRAYTON</span>
-          <span className="kpi-dot" aria-hidden="true" />
-        </div>
-        <span className="kpi-label">{t.results.gtPower}</span>
-        <strong className="kpi-strip-value">
+    <section className="dock-kpi-row" aria-label={t.results.title}>
+      <div className="dock-kpi-item">
+        <span className="dock-kpi-label">{t.results.gtPower}</span>
+        <strong className="dock-kpi-val">
           {summary.gtPowerMW} <small>{t.units.MW}</small>
         </strong>
       </div>
-      <div className="kpi-strip-card liquid-glass">
-        <div className="kpi-card-top">
-          <span className="kpi-mono-tag" aria-hidden="true">02 // RANKINE</span>
-          <span className="kpi-dot" aria-hidden="true" />
-        </div>
-        <span className="kpi-label">{t.results.stPower}</span>
-        <strong className="kpi-strip-value">
+      <div className="dock-kpi-item">
+        <span className="dock-kpi-label">{t.results.stPower}</span>
+        <strong className="dock-kpi-val">
           {summary.stPowerMW} <small>{t.units.MW}</small>
         </strong>
       </div>
-      <div className="kpi-strip-card kpi-strip-highlight liquid-glass">
-        <div className="kpi-card-top">
-          <span className="kpi-mono-tag kpi-mono-accent" aria-hidden="true">03 // NET OUTPUT</span>
-          <span className="kpi-dot kpi-dot-accent" aria-hidden="true" />
-        </div>
-        <span className="kpi-label">{t.results.netPower}</span>
-        <strong className="kpi-strip-value">
+      <div className="dock-kpi-item dock-kpi-highlight">
+        <span className="dock-kpi-label">{t.results.netPower}</span>
+        <strong className="dock-kpi-val">
           {summary.netPowerMW} <small>{t.units.MW}</small>
         </strong>
       </div>
-      <div className="kpi-strip-card liquid-glass">
-        <div className="kpi-card-top">
-          <span className="kpi-mono-tag" aria-hidden="true">04 // TOPPING η</span>
-          <span className="kpi-dot" aria-hidden="true" />
-        </div>
-        <span className="kpi-label">{t.results.gtEfficiency}</span>
-        <strong className="kpi-strip-value">
+      <div className="dock-kpi-item">
+        <span className="dock-kpi-label">{t.results.gtEfficiency}</span>
+        <strong className="dock-kpi-val">
           {summary.gtEfficiencyPct} <small>{t.units.percent}</small>
         </strong>
       </div>
-      <div className="kpi-strip-card kpi-strip-highlight liquid-glass">
-        <div className="kpi-card-top">
-          <span className="kpi-mono-tag kpi-mono-accent" aria-hidden="true">05 // COMBINED η</span>
-          <span className="kpi-dot kpi-dot-accent" aria-hidden="true" />
-        </div>
-        <span className="kpi-label">{t.results.ccEfficiency}</span>
-        <strong className="kpi-strip-value">
+      <div className="dock-kpi-item dock-kpi-highlight">
+        <span className="dock-kpi-label">{t.results.ccEfficiency}</span>
+        <strong className="dock-kpi-val">
           {summary.ccEfficiencyPct} <small>{t.units.percent}</small>
         </strong>
       </div>

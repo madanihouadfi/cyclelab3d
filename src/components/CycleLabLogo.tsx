@@ -1,7 +1,11 @@
 import React from 'react';
 import { useLanguage } from '../i18n/LanguageContext';
 
-export const CycleLabLogo: React.FC = () => {
+interface CycleLabLogoProps {
+  compact?: boolean;
+}
+
+export const CycleLabLogo: React.FC<CycleLabLogoProps> = ({ compact = false }) => {
   const { t } = useLanguage();
   const titleParts = t.appTitle.split(' ');
   const mainWord = titleParts[0] ?? 'CycleLab';
@@ -10,28 +14,30 @@ export const CycleLabLogo: React.FC = () => {
   const labSuffix = mainWord.slice(5).toUpperCase();
 
   return (
-    <div className="brand-logo-block" aria-label={t.appTitle}>
+    <div
+      className={`brand-logo-block ${compact ? 'brand-logo-compact' : ''}`}
+      aria-label={t.appTitle}
+    >
       <div className="brand-logo-emblem-wrap">
         <svg
           className="brand-logo-svg"
-          width="44"
-          height="44"
+          width={compact ? 32 : 44}
+          height={compact ? 32 : 44}
           viewBox="0 0 64 64"
           role="img"
           aria-hidden="true"
         >
           <defs>
             <linearGradient id="cl-teal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#5eead4" />
-              <stop offset="100%" stopColor="#0d9488" />
+              <stop offset="0%" stopColor="#14b8a6" />
+              <stop offset="100%" stopColor="#0f766e" />
             </linearGradient>
             <linearGradient id="cl-brayton-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#fb923c" />
-              <stop offset="100%" stopColor="#ef4444" />
+              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="100%" stopColor="#dc2626" />
             </linearGradient>
           </defs>
 
-          {/* Outer precision CAD bezel ring */}
           <circle
             cx="32"
             cy="32"
@@ -41,7 +47,6 @@ export const CycleLabLogo: React.FC = () => {
             strokeWidth="1.5"
           />
 
-          {/* 12 Engineering degree graduations */}
           <g stroke="var(--text-muted)" strokeWidth="1.2" opacity="0.55">
             <line x1="32" y1="3" x2="32" y2="7" />
             <line x1="32" y1="57" x2="32" y2="61" />
@@ -53,7 +58,6 @@ export const CycleLabLogo: React.FC = () => {
             <line x1="52.5" y1="52.5" x2="49.7" y2="49.7" />
           </g>
 
-          {/* Upper Brayton Topping Cycle Arc (Hot Gas Path) */}
           <path
             d="M 10 28 A 22 22 0 0 1 53.5 26"
             fill="none"
@@ -61,9 +65,8 @@ export const CycleLabLogo: React.FC = () => {
             strokeWidth="2.8"
             strokeLinecap="round"
           />
-          <polygon points="55,28 50.5,22.5 56.5,22" fill="#fb923c" />
+          <polygon points="55,28 50.5,22.5 56.5,22" fill="#f97316" />
 
-          {/* Lower Rankine Bottoming Cycle Arc (Steam/Water Path) */}
           <path
             d="M 54 36 A 22 22 0 0 1 10.5 38"
             fill="none"
@@ -71,9 +74,8 @@ export const CycleLabLogo: React.FC = () => {
             strokeWidth="2.8"
             strokeLinecap="round"
           />
-          <polygon points="9,36 13.5,41.5 7.5,42" fill="#2dd4bf" />
+          <polygon points="9,36 13.5,41.5 7.5,42" fill="#0f766e" />
 
-          {/* Inner Stator Shroud Ring */}
           <circle
             cx="32"
             cy="32"
@@ -85,7 +87,6 @@ export const CycleLabLogo: React.FC = () => {
             opacity="0.45"
           />
 
-          {/* 8-Airfoil Axial Turbine Rotor Blades */}
           <g fill="var(--text-primary)" opacity="0.92">
             <path d="M30.8 32 L29.5 17.5 Q32 16 33.2 18.5 L33.2 32 Z" />
             <path
@@ -118,16 +119,15 @@ export const CycleLabLogo: React.FC = () => {
             />
           </g>
 
-          {/* Precision Rotor Hub & Synchronous Shaft Bore */}
           <circle
             cx="32"
             cy="32"
             r="6.2"
-            fill="var(--panel)"
+            fill="var(--panel-solid)"
             stroke="url(#cl-teal-grad)"
             strokeWidth="2.2"
           />
-          <circle cx="32" cy="32" r="2.3" fill="#2dd4bf" />
+          <circle cx="32" cy="32" r="2.3" fill="var(--accent)" />
         </svg>
       </div>
 
@@ -137,7 +137,7 @@ export const CycleLabLogo: React.FC = () => {
           <strong className="brand-logo-accent">{labSuffix}</strong>
           <span className="brand-logo-badge">{subWord}</span>
         </div>
-        <span className="brand-logo-tagline">CCGT ENGINEERING LAB</span>
+        {!compact && <span className="brand-logo-tagline">CCGT ENGINEERING LAB</span>}
       </div>
     </div>
   );

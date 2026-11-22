@@ -32,6 +32,7 @@ export const ViewportSettings: React.FC<ViewportSettingsProps> = ({
           <button
             type="button"
             className={`seg-btn ${qualityMode === 'high' ? 'seg-btn-active' : ''}`}
+            aria-pressed={qualityMode === 'high'}
             onClick={() => onChangeQuality('high')}
           >
             {t.animation.qualityHigh}
@@ -39,6 +40,7 @@ export const ViewportSettings: React.FC<ViewportSettingsProps> = ({
           <button
             type="button"
             className={`seg-btn ${qualityMode === 'low' ? 'seg-btn-active' : ''}`}
+            aria-pressed={qualityMode === 'low'}
             onClick={() => onChangeQuality('low')}
           >
             {t.animation.qualityLow}
@@ -57,6 +59,7 @@ export const ViewportSettings: React.FC<ViewportSettingsProps> = ({
                 ? 'seg-btn-active'
                 : ''
             }`}
+            aria-pressed={viewMode !== 'temperature' && pipeColorMode === 'service'}
             onClick={() => onChangePipeColorMode('service')}
           >
             {t.animation.serviceColors}
@@ -68,6 +71,7 @@ export const ViewportSettings: React.FC<ViewportSettingsProps> = ({
                 ? 'seg-btn-active'
                 : ''
             }`}
+            aria-pressed={viewMode === 'temperature' || pipeColorMode === 'temperature'}
             onClick={() => onChangePipeColorMode('temperature')}
           >
             {t.animation.temperatureColors}
@@ -79,6 +83,7 @@ export const ViewportSettings: React.FC<ViewportSettingsProps> = ({
         <button
           type="button"
           className={`scenery-toggle-btn ${showScenery ? 'scenery-toggle-active' : ''}`}
+          aria-pressed={showScenery}
           onClick={onToggleScenery}
         >
           {showScenery ? t.animation.sceneryOn : t.animation.sceneryOff}

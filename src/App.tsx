@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalculationsPlaceholder } from './components/CalculationsPlaceholder';
 import { ComponentInspector } from './components/ComponentInspector';
+import {
+  IconCalculations,
+  IconClose,
+  IconDiagram,
+  IconLaws,
+  IconParameters,
+  IconPlant,
+  IconResults,
+} from './components/Icons';
 import { PlantScene3D } from './components/PlantScene3D';
 import { KpiStripCards, ResultsPanel } from './components/ResultsPanel';
-import { Sidebar } from './components/Sidebar';
 import { SliderPanel } from './components/SliderPanel';
 import { TopBar } from './components/TopBar';
 import { TsDiagram } from './components/TsDiagram';
@@ -11,9 +19,11 @@ import { useLanguage } from './i18n/LanguageContext';
 import {
   buildCycleViewModel,
   DEFAULT_PARAMETERS,
+  PLANT_COMPONENTS,
   solveCombinedCycle,
   type ComponentId,
 } from './physics';
+import { ENERGY_FLOW_ORDER } from './scene/animationParams';
 import type { NavSectionId, ThemeMode, ViewMode } from './ui/theme';
 
 const VALID_SECTIONS: NavSectionId[] = [
@@ -36,8 +46,9 @@ export const App: React.FC = () => {
     [],
   );
 
+  // Default to Light Architectural Studio (matching reference imagery); support ?theme=dark override
   const [theme, setTheme] = useState<ThemeMode>(() =>
-    initialParams.get('theme') === 'light' ? 'light' : 'dark',
+    initialParams.get('theme') === 'dark' ? 'dark' : 'light',
   );
 
   const [activeSection, setActiveSection] = useState<NavSectionId>(() => {
@@ -62,7 +73,12 @@ export const App: React.FC = () => {
     const focusParam = initialParams.get('focus') as ComponentId | null;
     return focusParam ?? 'gasTurbine';
   });
+  const [focusSeq, setFocusSeq] = useState<number>(0);
   const [flowPlaying, setFlowPlaying] = useState<boolean>(true);
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(() => {
+    if (initialParams.get('inspector') === '0') return false;
+    return typeof window !== 'undefined' ? window.innerWidth >= 1280 : true;
+  });
   const [sheetExpanded, setSheetExpanded] = useState<boolean>(
     () => initialParams.get('sheet') === '1',
   );
@@ -74,8 +90,24 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = theme;
+      document.documentElement.style.backgroundColor =
+        theme === 'light' ? '#e4eaf1' : '#0d1219';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', theme === 'light' ? '#e4eaf1' : '#0d1219');
+      }
     }
   }, [theme]);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && activeSection !== 'plant') {
+        setActiveSection('plant');
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeSection]);
 
   const cycleResult = useMemo(
     () =>
@@ -88,15 +120,38 @@ export const App: React.FC = () => {
 
   const vm = useMemo(() => buildCycleViewModel(cycleResult), [cycleResult]);
 
-  const handleSelectComponent = (id: ComponentId) => {
+  const componentMetaMap = useMemo(() => {
+    const m: Partial<Record<ComponentId, (typeof PLANT_COMPONENTS)[number]>> = {};
+    for (const c of PLANT_COMPONENTS) {
+      m[c.id] = c;
+    }
+    return m;
+  }, []);
+
+  const handleSelectComponent3D = (id: ComponentId) => {
     setSelectedComponent(id);
     if (!showcaseMode) {
       setSheetExpanded(true);
     }
   };
 
+  const handleSelectComponentDock = (id: ComponentId) => {
+    setSelectedComponent(id);
+    setFocusSeq((s) => s + 1);
+    if (!showcaseMode) {
+      setInspectorOpen(true);
+      setSheetExpanded(true);
+    }
+  };
+
   const handleSelectSection = (section: NavSectionId) => {
-    setActiveSection(section);
+    if (section === 'parameters') {
+      setActiveSection('plant');
+      setInspectorOpen(true);
+      setSheetExpanded(true);
+    } else {
+      setActiveSection(section);
+    }
     if (showcaseMode) {
       setShowcaseMode(false);
     }
@@ -110,7 +165,10 @@ export const App: React.FC = () => {
     setResetSignal((c) => c + 1);
   };
 
-  const renderCenterWorkspace = () => {
+  const showOverlaySheet =
+    !showcaseMode && activeSection !== 'plant' && activeSection !== 'parameters';
+
+  const renderOverlayContent = () => {
     switch (activeSection) {
       case 'diagram':
         return <TsDiagram result={cycleResult} fullPage />;
@@ -118,147 +176,210 @@ export const App: React.FC = () => {
         return <ResultsPanel vm={vm} />;
       case 'laws':
         return (
-          <ComponentInspector
-            selectedComponent={selectedComponent}
-            result={cycleResult}
-            vm={vm}
-          />
+          <div className="overlay-laws-grid">
+            <SliderPanel
+              result={cycleResult}
+              vm={vm}
+              onChangeT3={setT3_K}
+              onChangeRp={setRp}
+            />
+            <ComponentInspector
+              selectedComponent={selectedComponent}
+              result={cycleResult}
+              vm={vm}
+            />
+          </div>
         );
       case 'calculations':
         return <CalculationsPlaceholder />;
-      case 'plant':
-      case 'parameters':
       default:
-        return (
-          <PlantScene3D
-            result={cycleResult}
-            selectedComponent={selectedComponent}
-            onSelectComponent={handleSelectComponent}
-            flowPlaying={flowPlaying}
-            onToggleFlow={() => setFlowPlaying((prev) => !prev)}
-            showcaseMode={showcaseMode}
-            onToggleShowcase={() => setShowcaseMode((prev) => !prev)}
-            viewMode={viewMode}
-            onChangeViewMode={setViewMode}
-            resetSignal={resetSignal}
-          />
-        );
+        return null;
     }
   };
 
-  const renderRightPanelContent = () => {
-    return (
-      <>
-        <SliderPanel
-          result={cycleResult}
-          vm={vm}
-          onChangeT3={setT3_K}
-          onChangeRp={setRp}
-        />
-        {activeSection !== 'laws' && (
-          <ComponentInspector
-            selectedComponent={selectedComponent}
-            result={cycleResult}
-            vm={vm}
-          />
-        )}
-      </>
-    );
-  };
-
-  const showHeroBanner =
-    !showcaseMode && (activeSection === 'plant' || activeSection === 'parameters');
+  const mobileTabs: {
+    id: NavSectionId;
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
+    { id: 'plant', label: t.nav.plant, icon: <IconPlant /> },
+    { id: 'parameters', label: t.nav.parameters, icon: <IconParameters /> },
+    { id: 'laws', label: t.nav.laws, icon: <IconLaws /> },
+    { id: 'calculations', label: t.nav.calculations, icon: <IconCalculations /> },
+    { id: 'diagram', label: t.nav.diagram, icon: <IconDiagram /> },
+    { id: 'results', label: t.nav.results, icon: <IconResults /> },
+  ];
 
   return (
     <div
-      className={`app-shell ${showcaseMode ? 'app-shell-showcase' : ''}`}
+      className={`app-stage ${showcaseMode ? 'app-stage-showcase' : ''}`}
       data-theme={theme}
     >
-      <div className="page-grain" aria-hidden="true" />
+      {/* Full-Bleed Persistent 3D Turbomachinery Stage */}
+      <PlantScene3D
+        result={cycleResult}
+        selectedComponent={selectedComponent}
+        focusSeq={focusSeq}
+        onSelectComponent={handleSelectComponent3D}
+        flowPlaying={flowPlaying}
+        showcaseMode={showcaseMode}
+        onToggleShowcase={() => setShowcaseMode((prev) => !prev)}
+        viewMode={viewMode}
+        theme={theme}
+        resetSignal={resetSignal}
+      />
 
-      {!showcaseMode && (
-        <Sidebar
-          activeSection={activeSection}
-          onSelectSection={handleSelectSection}
-          selectedComponent={selectedComponent}
-        />
+      {/* Floating Top Bar */}
+      <TopBar
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+        flowPlaying={flowPlaying}
+        onToggleFlow={() => setFlowPlaying((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={setTheme}
+        inspectorOpen={inspectorOpen}
+        onToggleInspector={() => setInspectorOpen((prev) => !prev)}
+        onResetDefaults={handleResetDefaults}
+      />
+
+      {/* Right Floating Collapsible Engineering Drawer (Desktop / Tablet) */}
+      {!showcaseMode && inspectorOpen && !showOverlaySheet && (
+        <aside
+          className="inspector-drawer liquid-glass"
+          aria-label={t.components.selectedTitle}
+        >
+          <div className="inspector-drawer-scroll">
+            <SliderPanel
+              result={cycleResult}
+              vm={vm}
+              onChangeT3={setT3_K}
+              onChangeRp={setRp}
+            />
+            <ComponentInspector
+              selectedComponent={selectedComponent}
+              result={cycleResult}
+              vm={vm}
+            />
+          </div>
+        </aside>
       )}
 
-      <div className="center-stage">
-        <TopBar
-          activeSection={activeSection}
-          selectedComponent={selectedComponent}
-          theme={theme}
-          onToggleTheme={setTheme}
-          onResetDefaults={handleResetDefaults}
-        />
+      {/* Bottom Floating Energy-Flow & KPI Telemetry Dock */}
+      {!showcaseMode && !showOverlaySheet && (
+        <footer className="bottom-dock liquid-glass" aria-label={t.results.title}>
+          <div className="dock-left-flow">
+            <div className="dock-flow-track" role="group" aria-label={t.components.selectedTitle}>
+              {ENERGY_FLOW_ORDER.map((id, idx) => {
+                const meta = componentMetaMap[id];
+                const active = selectedComponent === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`flow-step-chip ${active ? 'flow-step-active' : ''}`}
+                    onClick={() => handleSelectComponentDock(id)}
+                  >
+                    <span className="flow-step-num">{idx + 1}</span>
+                    <span className="flow-step-name">{t.components[id].name}</span>
+                    {meta && (
+                      <span className="flow-step-states">
+                        {meta.inletStateId}-{meta.outletStateId}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="dock-disclaimer">{t.disclaimer}</p>
+          </div>
 
-        {showHeroBanner && (
-          <section className="studio-hero-banner liquid-glass in-blur" aria-label={t.appTitle}>
-            <div className="studio-hero-copy">
-              <div className="studio-eyebrow-row">
-                <span className="studio-eyebrow-badge">
-                  <span className="studio-pulse-dot" aria-hidden="true" />
-                  {t.hero.eyebrow}
+          <div className="dock-right-kpi">
+            <KpiStripCards vm={vm} />
+          </div>
+        </footer>
+      )}
+
+      {/* Spacious Centered Overlay Workspace Sheet for T-s Diagram, Results, Laws & Calculations */}
+      {showOverlaySheet && (
+        <main className="workspace-overlay-backdrop" aria-label={t.nav[activeSection]}>
+          <div className="workspace-overlay-sheet liquid-glass">
+            <div className="overlay-sheet-header">
+              <div className="overlay-sheet-title-group">
+                <h1 className="overlay-sheet-title">{t.nav[activeSection]}</h1>
+                <span className="overlay-sheet-sub">
+                  {t.components[selectedComponent].name}
                 </span>
-                <span className="studio-spec-chip">{t.hero.specBadge1}</span>
-                <span className="studio-spec-chip">{t.hero.specBadge2}</span>
               </div>
-              <h1 className="studio-hero-headline">
-                {t.hero.titleLead} <em>{t.hero.titleAccent}</em> {t.hero.titleTrail}
-              </h1>
-              <p className="studio-hero-sub">{t.hero.subtitle}</p>
-            </div>
-            <div className="studio-hero-actions">
               <button
                 type="button"
-                className="studio-btn-ghost"
-                onClick={() => handleSelectSection('diagram')}
+                className="overlay-close-btn"
+                onClick={() => setActiveSection('plant')}
+                aria-label={t.animation.backToOverview}
               >
-                <span>{t.hero.ctaDiagram}</span>
-                <span className="studio-btn-arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </button>
-              <button
-                type="button"
-                className="studio-btn-solid btn-halo"
-                onClick={() => setShowcaseMode(true)}
-              >
-                <span>{t.hero.ctaShowcase}</span>
-                <span className="studio-btn-chip" aria-hidden="true">
-                  ↗
-                </span>
+                <IconClose />
+                <span>{t.animation.backToOverview}</span>
               </button>
             </div>
-          </section>
-        )}
+            <div className="overlay-sheet-body">{renderOverlayContent()}</div>
+          </div>
+        </main>
+      )}
 
-        {renderCenterWorkspace()}
-
-        {!showcaseMode && <KpiStripCards vm={vm} />}
-      </div>
-
+      {/* Mobile Slide-Up Bottom Sheet Inspector & Bottom Tab Bar (<= 768px) */}
       {!showcaseMode && (
-        <aside
-          className={`side-panel bottom-sheet in-fade ${sheetExpanded ? 'bottom-sheet-expanded' : ''}`}
-          aria-label={t.nav[activeSection]}
-        >
-          <button
-            type="button"
-            className="bottom-sheet-handle"
-            onClick={() => setSheetExpanded((prev) => !prev)}
-            aria-expanded={sheetExpanded}
+        <>
+          <aside
+            className={`mobile-bottom-sheet liquid-glass ${sheetExpanded ? 'mobile-bottom-sheet-expanded' : ''}`}
             aria-label={t.components.selectedTitle}
           >
-            <span className="sheet-grabber" />
-            <span className="sheet-title">
-              {t.nav[activeSection]} · {t.components[selectedComponent].name}
-            </span>
-          </button>
+            <button
+              type="button"
+              className="bottom-sheet-handle"
+              onClick={() => setSheetExpanded((prev) => !prev)}
+              aria-expanded={sheetExpanded}
+              aria-label={t.components.selectedTitle}
+            >
+              <span className="sheet-grabber" />
+              <span className="sheet-title">
+                {t.nav[activeSection]} — {t.components[selectedComponent].name}
+              </span>
+            </button>
+            <div className="mobile-sheet-scroll">
+              <SliderPanel
+                result={cycleResult}
+                vm={vm}
+                onChangeT3={setT3_K}
+                onChangeRp={setRp}
+              />
+              <ComponentInspector
+                selectedComponent={selectedComponent}
+                result={cycleResult}
+                vm={vm}
+              />
+            </div>
+          </aside>
 
-          <div className="side-panel-scroll">{renderRightPanelContent()}</div>
-        </aside>
+          <nav className="mobile-bottom-nav liquid-glass" aria-label={t.nav.ariaLabel}>
+            {mobileTabs.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mobile-nav-btn ${isActive ? 'mobile-nav-btn-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleSelectSection(item.id)}
+                >
+                  <span className="mobile-nav-icon">{item.icon}</span>
+                  <span className="mobile-nav-label">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </>
       )}
     </div>
   );

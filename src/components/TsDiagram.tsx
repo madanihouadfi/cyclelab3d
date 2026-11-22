@@ -28,10 +28,7 @@ export const TsDiagram: React.FC<TsDiagramProps> = ({ result, fullPage = false }
       aria-label={t.diagram.title}
     >
       <div className="diagram-header">
-        <div>
-          <span className="inspector-badge">{t.nav.diagram}</span>
-          <h2 className="panel-heading">{t.diagram.title}</h2>
-        </div>
+        <h2 className="panel-heading">{t.diagram.title}</h2>
 
         <div className="diagram-legend">
           <span className="legend-item">

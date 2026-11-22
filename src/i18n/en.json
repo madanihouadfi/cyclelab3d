@@ -47,7 +47,15 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "settings": "Viewport settings",
-    "rotateHint": "Rotate to view"
+    "rotateHint": "Rotate to view",
+    "labelsPins": "Pins",
+    "labelsOff": "Hide labels",
+    "inspectorOpen": "Inspector",
+    "inspectorClose": "Hide panel",
+    "cameraOverview": "Full Plant",
+    "cameraGasTrain": "Gas Turbine",
+    "cameraHrsg": "HRSG & Stack",
+    "cameraSteam": "Steam & Cooling"
   },
   "calculations": {
     "title": "Step-by-Step Thermodynamic Calculations",

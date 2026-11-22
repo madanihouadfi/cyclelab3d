@@ -22,6 +22,7 @@ If this file and HANDOFF.md disagree, **this file wins**.
 | M7 | Flow animation and colors (M7 + M7b + M3c) | Antigravity + Gemini 4 Argon | Done | v0.1-M3c | Dense streamline pulses, multi-stage bladed rotors, HRSG tube bank glow in gas order, cooling tower plume, heat shimmer, combustor cutaway |
 | M8 | Validation and full audit | Antigravity + Gemini 4 Argon | Done | v0.1-audit-fix | Audit fixes (combustor mass ratio, LHV/eta_comb, entropy datum, economizer note) |
 | M9 | Polish, deploy, demo | Antigravity + Gemini 4 Argon | Done | v0.1-M9 | Code-split production chunks (<5s load), SVG favicon, bilingual README.md + docs/DEMO.md, GitHub Pages (.github/workflows/deploy.yml) & Netlify (netlify.toml) configs |
+| M9+ | 3D Turbomachinery & Cutaway Upgrade + Impeccable Design System & Polish | Antigravity + Gemini 4 Argon | Done | v0.1-M9-cutaway | Multi-casing HP/IP/LP steam turbine longitudinal cutaway, 14-stage bladed rotor discs, overhead U-bend crossover duct, flanking governor control valves, ghosted X-ray shells, turbine hall floor pit, `DESIGN.md` + `.impeccable/design.json`, and full P1–P3 accessibility/viewport polish |
 
 Status values: Not started, Plan approved, Building, Testing, Done.
 

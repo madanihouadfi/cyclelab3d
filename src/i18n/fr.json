@@ -47,7 +47,15 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "settings": "Paramètres d'affichage",
-    "rotateHint": "Faire pivoter la vue"
+    "rotateHint": "Faire pivoter la vue",
+    "labelsPins": "Repères",
+    "labelsOff": "Masquer",
+    "inspectorOpen": "Inspecteur",
+    "inspectorClose": "Masquer panneau",
+    "cameraOverview": "Vue globale",
+    "cameraGasTrain": "Turbine à gaz",
+    "cameraHrsg": "CRV & Cheminée",
+    "cameraSteam": "Vapeur & Tour"
   },
   "calculations": {
     "title": "Calculs thermodynamiques détaillés",

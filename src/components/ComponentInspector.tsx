@@ -37,11 +37,14 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
   return (
     <section className="panel-card liquid-glass" aria-label={t.components.selectedTitle}>
       <div className="inspector-header">
-        <div className="panel-header-row">
-          <span className="inspector-badge">03 // {t.components.selectedTitle}</span>
-          <span className="panel-status-tag" aria-hidden="true">STATE {inletState.idStr}→{outletState.idStr}</span>
+        <div className="inspector-title-row">
+          <h2 className="panel-heading">{t.components[selectedComponent].name}</h2>
+          <span className="panel-status-tag">
+            {inletState.idStr}
+            {' - '}
+            {outletState.idStr}
+          </span>
         </div>
-        <h2 className="panel-heading">{t.components[selectedComponent].name}</h2>
         <p className="inspector-role">{t.components[selectedComponent].role}</p>
         {selectedComponent === 'generator' && (
           <p className="law-note">{t.components.generator.shaftGridNote}</p>
