@@ -245,7 +245,7 @@ export function getProceduralTextures(): ProceduralTextureSet {
     ciColCtx.strokeRect(2, 2, SIZE - 4, SIZE - 4);
   }
 
-  // 3. Corrugated Galvanized Cladding (vertical ribbed siding)
+  // 3. Corrugated Galvanized Cladding (vertical ribbed siding with crisp rib relief)
   const [ccColC, ccColCtx] = createCanvas(SIZE);
   const [ccBmpC, ccBmpCtx] = createCanvas(SIZE);
   if (ccColCtx && ccBmpCtx) {
@@ -253,39 +253,39 @@ export function getProceduralTextures(): ProceduralTextureSet {
     for (let x = 0; x < SIZE; x++) {
       const phase = ((x % pitch) / pitch) * Math.PI * 2;
       const wave = Math.sin(phase);
-      const shade = Math.round(182 + wave * 28 + (rand() - 0.5) * 6);
-      const bump = Math.round(128 + wave * 75);
+      const shade = Math.round(176 + wave * 36 + (rand() - 0.5) * 8);
+      const bump = Math.round(128 + wave * 92);
       ccColCtx.fillStyle = `rgb(${shade - 4},${shade},${shade + 5})`;
       ccColCtx.fillRect(x, 0, 1, SIZE);
       ccBmpCtx.fillStyle = `rgb(${bump},${bump},${bump})`;
       ccBmpCtx.fillRect(x, 0, 1, SIZE);
     }
     for (const hy of [170, 340]) {
-      ccColCtx.fillStyle = 'rgba(45, 55, 68, 0.45)';
+      ccColCtx.fillStyle = 'rgba(35, 44, 56, 0.52)';
       ccColCtx.fillRect(0, hy, SIZE, 3);
-      ccBmpCtx.fillStyle = '#303030';
+      ccBmpCtx.fillStyle = '#242424';
       ccBmpCtx.fillRect(0, hy, SIZE, 3);
     }
   }
 
-  // 4. Intake Louver Grille (dark horizontal acoustic louver slats framed by steel mullions)
+  // 4. Intake Louver Grille (deep recessed acoustic shadow gaps + sharp metallic slats)
   const [lgColC, lgColCtx] = createCanvas(SIZE);
   const [lgBmpC, lgBmpCtx] = createCanvas(SIZE);
   if (lgColCtx && lgBmpCtx) {
-    lgColCtx.fillStyle = '#141a21';
+    lgColCtx.fillStyle = '#0c1117';
     lgColCtx.fillRect(0, 0, SIZE, SIZE);
-    lgBmpCtx.fillStyle = '#202020';
+    lgBmpCtx.fillStyle = '#181818';
     lgBmpCtx.fillRect(0, 0, SIZE, SIZE);
 
     for (let y = 0; y < SIZE; y += 14) {
-      const grad = lgColCtx.createLinearGradient(0, y, 0, y + 10);
+      const grad = lgColCtx.createLinearGradient(0, y, 0, y + 9);
       grad.addColorStop(0, '#475569');
-      grad.addColorStop(0.45, '#94a3b8');
-      grad.addColorStop(1, '#1e293b');
+      grad.addColorStop(0.45, '#a8b4c2');
+      grad.addColorStop(1, '#222c38');
       lgColCtx.fillStyle = grad;
       lgColCtx.fillRect(0, y, SIZE, 7);
 
-      lgBmpCtx.fillStyle = '#d0d0d0';
+      lgBmpCtx.fillStyle = '#dcdcdc';
       lgBmpCtx.fillRect(0, y, SIZE, 6);
     }
 
@@ -297,47 +297,47 @@ export function getProceduralTextures(): ProceduralTextureSet {
     lgColCtx.fillRect(0, SIZE - 14, SIZE, 14);
   }
 
-  // 5. Poured Architectural Concrete Slabs (Light Studio & Dark Studio + Shared Bump)
+  // 5. Poured Architectural Concrete Slabs (Warm Light Stone & Deep Basalt Dark + Shared Bump)
   const [clColC, clColCtx] = createCanvas(SIZE);
   const [cdColC, cdColCtx] = createCanvas(SIZE);
   const [cnBmpC, cnBmpCtx] = createCanvas(SIZE);
   if (clColCtx && cdColCtx && cnBmpCtx) {
-    clColCtx.fillStyle = '#dce2e8';
+    clColCtx.fillStyle = '#dddad2';
     clColCtx.fillRect(0, 0, SIZE, SIZE);
-    cdColCtx.fillStyle = '#242b35';
+    cdColCtx.fillStyle = '#1d242e';
     cdColCtx.fillRect(0, 0, SIZE, SIZE);
     cnBmpCtx.fillStyle = '#808080';
     cnBmpCtx.fillRect(0, 0, SIZE, SIZE);
 
-    for (let i = 0; i < 12000; i++) {
+    for (let i = 0; i < 14000; i++) {
       const x = Math.floor(rand() * SIZE);
       const y = Math.floor(rand() * SIZE);
       const r = 1 + Math.floor(rand() * 3);
-      const delta = Math.round((rand() - 0.5) * 26);
+      const delta = Math.round((rand() - 0.5) * 28);
 
-      const lv = Math.min(242, Math.max(195, 220 + delta));
-      clColCtx.fillStyle = `rgb(${lv - 2},${lv},${lv + 3})`;
+      const lv = Math.min(240, Math.max(192, 220 + delta));
+      clColCtx.fillStyle = `rgb(${lv + 2},${lv},${lv - 4})`;
       clColCtx.fillRect(x, y, r, r);
 
-      const dv = Math.min(58, Math.max(22, 38 + Math.round(delta * 0.6)));
+      const dv = Math.min(54, Math.max(18, 34 + Math.round(delta * 0.6)));
       cdColCtx.fillStyle = `rgb(${dv - 2},${dv + 2},${dv + 8})`;
       cdColCtx.fillRect(x, y, r, r);
 
-      const bv = Math.min(200, Math.max(60, 128 + delta * 2));
+      const bv = Math.min(205, Math.max(55, 128 + delta * 2));
       cnBmpCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
       cnBmpCtx.fillRect(x, y, r, r);
     }
 
     for (const joint of [0, 256]) {
-      clColCtx.fillStyle = 'rgba(130, 142, 156, 0.55)';
+      clColCtx.fillStyle = 'rgba(115, 114, 108, 0.56)';
       clColCtx.fillRect(0, joint, SIZE, 4);
       clColCtx.fillRect(joint, 0, 4, SIZE);
 
-      cdColCtx.fillStyle = 'rgba(10, 14, 20, 0.72)';
+      cdColCtx.fillStyle = 'rgba(8, 12, 18, 0.78)';
       cdColCtx.fillRect(0, joint, SIZE, 4);
       cdColCtx.fillRect(joint, 0, 4, SIZE);
 
-      cnBmpCtx.fillStyle = '#222222';
+      cnBmpCtx.fillStyle = '#202020';
       cnBmpCtx.fillRect(0, joint, SIZE, 4);
       cnBmpCtx.fillRect(joint, 0, 4, SIZE);
     }

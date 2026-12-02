@@ -90,11 +90,11 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = theme;
-      document.documentElement.style.backgroundColor =
-        theme === 'light' ? '#e4eaf1' : '#0d1219';
+      const bgHex = theme === 'light' ? '#eae8e3' : '#0c1016';
+      document.documentElement.style.backgroundColor = bgHex;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', theme === 'light' ? '#e4eaf1' : '#0d1219');
+        meta.setAttribute('content', bgHex);
       }
     }
   }, [theme]);
@@ -225,6 +225,7 @@ export const App: React.FC = () => {
         showcaseMode={showcaseMode}
         onToggleShowcase={() => setShowcaseMode((prev) => !prev)}
         viewMode={viewMode}
+        onChangeViewMode={setViewMode}
         theme={theme}
         resetSignal={resetSignal}
       />
@@ -343,11 +344,37 @@ export const App: React.FC = () => {
               aria-label={t.components.selectedTitle}
             >
               <span className="sheet-grabber" />
-              <span className="sheet-title">
-                {t.nav[activeSection]} — {t.components[selectedComponent].name}
-              </span>
+              <div className="sheet-handle-row">
+                <span className="sheet-title">
+                  {t.nav[activeSection]} — {t.components[selectedComponent].name}
+                </span>
+                <span className="sheet-kpi-pill">
+                  {vm.summary.netPowerMW} MW · {vm.summary.ccEfficiencyPct}%
+                </span>
+              </div>
             </button>
             <div className="mobile-sheet-scroll">
+              <div
+                className="mobile-equip-rail"
+                role="group"
+                aria-label={t.components.selectedTitle}
+              >
+                {ENERGY_FLOW_ORDER.map((id, idx) => {
+                  const active = selectedComponent === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`mobile-equip-chip ${active ? 'mobile-equip-chip-active' : ''}`}
+                      onClick={() => handleSelectComponentDock(id)}
+                    >
+                      <span className="flow-step-num">{idx + 1}</span>
+                      <span>{t.components[id].name}</span>
+                    </button>
+                  );
+                })}
+              </div>
               <SliderPanel
                 result={cycleResult}
                 vm={vm}

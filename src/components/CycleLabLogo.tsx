@@ -29,11 +29,11 @@ export const CycleLabLogo: React.FC<CycleLabLogoProps> = ({ compact = false }) =
         >
           <defs>
             <linearGradient id="cl-teal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#14b8a6" />
-              <stop offset="100%" stopColor="#0f766e" />
+              <stop offset="0%" stopColor="#0ea5e9" />
+              <stop offset="100%" stopColor="#0c5e78" />
             </linearGradient>
             <linearGradient id="cl-brayton-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="0%" stopColor="#d97706" />
               <stop offset="100%" stopColor="#dc2626" />
             </linearGradient>
           </defs>

@@ -12,6 +12,7 @@ import {
 } from '../physics';
 import {
   buildSceneAnimationParams,
+  CAMERA_OVERVIEW_MOBILE,
   CAMERA_OVERVIEW_SHOT,
   CAMERA_PRESETS,
   COMPONENT_CAMERA_SHOTS,
@@ -62,6 +63,7 @@ interface PlantScene3DProps {
   showcaseMode: boolean;
   onToggleShowcase: () => void;
   viewMode: ViewMode;
+  onChangeViewMode: (mode: ViewMode) => void;
   theme: ThemeMode;
   resetSignal: number;
 }
@@ -88,25 +90,118 @@ class CanvasErrorBoundary extends React.Component<
 }
 
 /**
- * Generates a procedural studio environment reflection map locally using Three.js RoomEnvironment.
+ * Atmospheric Studio Sky Dome with smooth horizon-to-zenith GLSL gradient (1 draw call).
  */
-const LocalStudioEnvironment: React.FC = () => {
+const StudioSkyDome: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+
+  const uniforms = useMemo(
+    () => ({
+      uHorizon: { value: new THREE.Color('#f2efe8') },
+      uMid: { value: new THREE.Color('#dde3eb') },
+      uZenith: { value: new THREE.Color('#bccadd') },
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!matRef.current) return;
+    if (theme === 'light') {
+      (matRef.current.uniforms.uHorizon.value as THREE.Color).set('#f2efe8');
+      (matRef.current.uniforms.uMid.value as THREE.Color).set('#dde3eb');
+      (matRef.current.uniforms.uZenith.value as THREE.Color).set('#bccadd');
+    } else {
+      (matRef.current.uniforms.uHorizon.value as THREE.Color).set('#1e2a3a');
+      (matRef.current.uniforms.uMid.value as THREE.Color).set('#111822');
+      (matRef.current.uniforms.uZenith.value as THREE.Color).set('#080b10');
+    }
+  }, [theme]);
+
+  const vertexShader = /* glsl */ `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+
+  const fragmentShader = /* glsl */ `
+    uniform vec3 uHorizon;
+    uniform vec3 uMid;
+    uniform vec3 uZenith;
+    varying vec3 vWorldPos;
+    void main() {
+      float h = clamp(normalize(vWorldPos).y, -0.15, 1.0);
+      vec3 lowCol = mix(uHorizon, uMid, smoothstep(-0.04, 0.24, h));
+      vec3 skyCol = mix(lowCol, uZenith, smoothstep(0.24, 0.85, h));
+      gl_FragColor = vec4(skyCol, 1.0);
+    }
+  `;
+
+  return (
+    <mesh>
+      <sphereGeometry args={[58, 28, 16]} />
+      <shaderMaterial
+        ref={matRef}
+        uniforms={uniforms}
+        vertexShader={vertexShader}
+        fragmentShader={fragmentShader}
+        side={THREE.BackSide}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+};
+
+/**
+ * Generates an architectural studio IBL reflection map using Three.js RoomEnvironment
+ * augmented with overhead warm softbox and cool sky cards for metallic reflections.
+ */
+const LocalStudioEnvironment: React.FC<{ theme: ThemeMode }> = ({ theme }) => {
   const { gl, scene } = useThree();
 
   useEffect(() => {
     const pmremGenerator = new THREE.PMREMGenerator(gl);
     pmremGenerator.compileEquirectangularShader();
     const roomEnv = new RoomEnvironment();
+
+    // Warm overhead softbox + cool architectural side fill for crisp turbine blade & rotor speculars
+    const softboxGeo = new THREE.PlaneGeometry(18, 8);
+    const softboxMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#fff5e6').multiplyScalar(1.8),
+      side: THREE.DoubleSide,
+    });
+    const softbox = new THREE.Mesh(softboxGeo, softboxMat);
+    softbox.position.set(2, 11, 5);
+    softbox.rotation.x = Math.PI / 2;
+    roomEnv.add(softbox);
+
+    const fillGeo = new THREE.PlaneGeometry(16, 10);
+    const fillMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#dbeafe').multiplyScalar(1.35),
+      side: THREE.DoubleSide,
+    });
+    const fillCard = new THREE.Mesh(fillGeo, fillMat);
+    fillCard.position.set(-12, 4, -8);
+    fillCard.lookAt(0, 0, 0);
+    roomEnv.add(fillCard);
+
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
+    scene.environmentIntensity = theme === 'light' ? 0.96 : 1.18;
 
     return () => {
       scene.environment = null;
+      softboxGeo.dispose();
+      softboxMat.dispose();
+      fillGeo.dispose();
+      fillMat.dispose();
       envTarget.dispose();
       roomEnv.dispose();
       pmremGenerator.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, theme]);
 
   return null;
 };
@@ -146,8 +241,9 @@ const CameraFocusController: React.FC<{
   activeShot: CameraShot;
   resetCounter: number;
   zoomSignal: { factor: number; seq: number };
+  isMobile: boolean;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
-}> = ({ activeShot, resetCounter, zoomSignal, controlsRef }) => {
+}> = ({ activeShot, resetCounter, zoomSignal, isMobile, controlsRef }) => {
   const { camera } = useThree();
   const desiredPos = useMemo(
     () => new THREE.Vector3(...activeShot.position),
@@ -160,6 +256,15 @@ const CameraFocusController: React.FC<{
   const animRemainingRef = useRef(0);
 
   useEffect(() => {
+    const persp = camera as THREE.PerspectiveCamera;
+    const nextFov = isMobile ? 56 : 42;
+    if (persp.fov !== undefined && persp.fov !== nextFov) {
+      persp.fov = nextFov;
+      persp.updateProjectionMatrix();
+    }
+  }, [camera, isMobile]);
+
+  useEffect(() => {
     animRemainingRef.current = 1.15;
   }, [desiredPos, desiredTarget, resetCounter]);
 
@@ -170,7 +275,7 @@ const CameraFocusController: React.FC<{
       ? controlsRef.current.target
       : new THREE.Vector3(...CAMERA_OVERVIEW_SHOT.target);
     const offset = camera.position.clone().sub(target);
-    const nextLen = THREE.MathUtils.clamp(offset.length() * zoomSignal.factor, 2.8, 26);
+    const nextLen = THREE.MathUtils.clamp(offset.length() * zoomSignal.factor, 2.8, 44);
     offset.setLength(nextLen);
     camera.position.copy(target).add(offset);
     if (controlsRef.current) {
@@ -344,10 +449,14 @@ const IndustrialPipeWithParticles: React.FC<IndustrialPipeWithParticlesProps> = 
     const colors = new Float32Array(posAttr.count * 3);
     const tmpVec = new THREE.Vector3();
     const tmpColor = new THREE.Color();
+    const jacketMetal = new THREE.Color('#9aa5b1');
 
     for (let i = 0; i < posAttr.count; i++) {
       if (effectiveColorMode === 'service') {
         tmpColor.set(seg.serviceColorHex);
+        if (!isInternalGasPath) {
+          tmpColor.lerp(jacketMetal, 0.44);
+        }
       } else {
         tmpVec.fromBufferAttribute(posAttr, i);
         const u = Math.max(0, Math.min(1, tmpVec.distanceTo(sVec) / totalSpan));
@@ -525,14 +634,15 @@ const IndustrialPipeWithParticles: React.FC<IndustrialPipeWithParticlesProps> = 
       <mesh castShadow={!isInternalGasPath} geometry={tubeGeo}>
         <meshStandardMaterial
           vertexColors
+          map={isInternalGasPath ? undefined : textures.machinedSteelMap}
           bumpMap={isInternalGasPath ? undefined : textures.aluminumCladdingBump}
           bumpScale={0.01}
           roughnessMap={isInternalGasPath ? undefined : textures.machinedSteelRoughness}
-          metalness={isInternalGasPath ? 0.25 : 0.64}
-          roughness={isInternalGasPath ? 0.38 : 0.24}
+          metalness={isInternalGasPath ? 0.25 : 0.72}
+          roughness={isInternalGasPath ? 0.38 : 0.28}
           wireframe={false}
           transparent
-          opacity={isXray ? 0.28 : isInternalGasPath ? 0.34 : 0.84}
+          opacity={isXray ? 0.28 : isInternalGasPath ? 0.34 : 0.94}
         />
       </mesh>
       {!isInternalGasPath && (
@@ -759,6 +869,15 @@ const IndustrialSiteGroundAndSky: React.FC<{ theme: ThemeMode }> = ({ theme }) =
       railParts.push(post);
     }
 
+    // Safety-yellow turbine-hall perimeter walkway stripes on front & side apron
+    const frontStripe = new THREE.BoxGeometry(16.2, 0.012, 0.09);
+    frontStripe.translate(2.1, -0.135, 1.04);
+    railParts.push(frontStripe);
+
+    const auxStripe = new THREE.BoxGeometry(10.8, 0.012, 0.08);
+    auxStripe.translate(-5.4, -0.165, 3.94);
+    railParts.push(auxStripe);
+
     return {
       apronGeo: floor,
       padsAndRoadsGeo: mergeStaticParts(parts),
@@ -792,8 +911,8 @@ const IndustrialSiteGroundAndSky: React.FC<{ theme: ThemeMode }> = ({ theme }) =
         <meshStandardMaterial
           map={concreteTex}
           bumpMap={textures.concreteBump}
-          bumpScale={0.01}
-          color={isLight ? '#dde4ec' : '#1b222c'}
+          bumpScale={0.014}
+          color={isLight ? '#dcd9d0' : '#1b222c'}
           metalness={0.06}
           roughness={0.92}
         />
@@ -802,8 +921,8 @@ const IndustrialSiteGroundAndSky: React.FC<{ theme: ThemeMode }> = ({ theme }) =
         <meshStandardMaterial
           map={concreteTex}
           bumpMap={textures.concreteBump}
-          bumpScale={0.015}
-          color={isLight ? '#cbd4de' : '#28313d'}
+          bumpScale={0.018}
+          color={isLight ? '#cbc8bf' : '#283240'}
           metalness={0.08}
           roughness={0.84}
         />
@@ -835,6 +954,7 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
   showcaseMode,
   onToggleShowcase,
   viewMode,
+  onChangeViewMode,
   theme,
   resetSignal,
 }) => {
@@ -850,6 +970,19 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
         : new URLSearchParams(),
     [],
   );
+
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const [qualityMode, setQualityMode] = useState<QualityMode>(() => {
     const q = searchParams.get('quality');
@@ -955,7 +1088,9 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
 
   const activeCameraShot: CameraShot = focusedComponent
     ? COMPONENT_CAMERA_SHOTS[focusedComponent]
-    : CAMERA_PRESETS[activePreset];
+    : activePreset === 'overview' && isMobile
+      ? CAMERA_OVERVIEW_MOBILE
+      : CAMERA_PRESETS[activePreset];
 
   const animParams = useMemo(
     () => buildSceneAnimationParams(result, flowPlaying),
@@ -981,7 +1116,7 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
 
   const showTemperatureLegend =
     viewMode === 'temperature' || pipeColorMode === 'temperature';
-  const studioBgHex = theme === 'light' ? '#e4eaf1' : '#0d1219';
+  const studioBgHex = theme === 'light' ? '#e8e6e0' : '#0c1016';
 
   const presetItems: { id: CameraPresetId; label: string }[] = [
     { id: 'overview', label: t.viewport.cameraOverview },
@@ -993,6 +1128,50 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
   return (
     <section className="scene-stage" aria-label={t.appTitle}>
       <div ref={wrapperRef} className="canvas-wrapper">
+        {/* Phone-Only Single-Line Quick Bar (ViewModes + Camera Presets) */}
+        <div className="mobile-quick-strip liquid-glass" aria-label={t.viewport.cameraOverview}>
+          <div className="mobile-strip-group" role="group" aria-label={t.viewModes.ariaLabel}>
+            {(['realistic', 'xray', 'temperature'] as ViewMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`mobile-strip-btn ${viewMode === m ? 'mobile-strip-btn-active' : ''}`}
+                aria-pressed={viewMode === m}
+                onClick={() => onChangeViewMode(m)}
+              >
+                {t.viewModes[m]}
+              </button>
+            ))}
+          </div>
+          <span className="mobile-strip-divider" aria-hidden="true" />
+          <div className="mobile-strip-group" role="group" aria-label={t.viewport.cameraOverview}>
+            {presetItems.map((item) => {
+              const isActive = focusedComponent === null && activePreset === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mobile-strip-btn ${isActive ? 'mobile-strip-btn-active' : ''}`}
+                  aria-pressed={isActive}
+                  onClick={() => handleSelectPreset(item.id)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+            {focusedComponent !== null && (
+              <button
+                type="button"
+                className="mobile-strip-btn mobile-strip-btn-active"
+                onClick={handleResetCamera}
+              >
+                <IconArrowLeft />
+                <span>{t.animation.backToOverview}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Left Floating Camera & Viewport Tools Rail */}
         <div className="viewport-left-rail">
           <div className="preset-rail-group liquid-glass" role="group" aria-label={t.viewport.cameraOverview}>
@@ -1206,41 +1385,50 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
         >
           <Canvas
             shadows={qualityMode === 'high' ? 'percentage' : false}
-            dpr={[1, 2]}
+            dpr={isMobile ? [1, 1.5] : [1, 2]}
             gl={{
               preserveDrawingBuffer: true,
               antialias: true,
               toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: theme === 'light' ? 1.06 : 1.04,
+              toneMappingExposure: theme === 'light' ? 1.08 : 1.05,
             }}
-            camera={{ position: CAMERA_OVERVIEW_SHOT.position, fov: 42 }}
+            camera={{
+              position: isMobile
+                ? CAMERA_OVERVIEW_MOBILE.position
+                : CAMERA_OVERVIEW_SHOT.position,
+              fov: isMobile ? 56 : 42,
+            }}
           >
             <color attach="background" args={[studioBgHex]} />
-            <fog attach="fog" args={[studioBgHex, 26, 62]} />
+            <fog attach="fog" args={[studioBgHex, 32, 74]} />
 
-            <LocalStudioEnvironment />
+            <StudioSkyDome theme={theme} />
+            <LocalStudioEnvironment theme={theme} />
             <WebGLStatsProbe wrapperRef={wrapperRef} />
             <CameraFocusController
               activeShot={activeCameraShot}
               resetCounter={cameraResetCount}
               zoomSignal={zoomSignal}
+              isMobile={isMobile}
               controlsRef={controlsRef}
             />
 
-            {/* Dual Studio Key, Hemisphere & Rim Lighting */}
+            {/* Architectural 3-Point Studio & Skylight Illumination */}
             <hemisphereLight
               args={[
-                theme === 'light' ? '#eef5ff' : '#dbeafe',
-                theme === 'light' ? '#b4bec8' : '#0f172a',
-                theme === 'light' ? 0.88 : 0.72,
+                theme === 'light' ? '#f4f7fb' : '#dbeafe',
+                theme === 'light' ? '#b8b4aa' : '#0c1016',
+                theme === 'light' ? 0.86 : 0.72,
               ]}
             />
             <directionalLight
               castShadow={qualityMode === 'high'}
-              position={[10, 16, 12]}
-              intensity={theme === 'light' ? 1.85 : 1.48}
-              color={theme === 'light' ? '#fff8ee' : '#f8fafc'}
-              shadow-bias={-0.0004}
+              position={[11, 16, 12]}
+              intensity={theme === 'light' ? 2.1 : 1.65}
+              color={theme === 'light' ? '#fff3e0' : '#f8fafc'}
+              shadow-bias={-0.0003}
+              shadow-normalBias={0.02}
+              shadow-radius={3}
               shadow-mapSize={[2048, 2048]}
               shadow-camera-left={-15}
               shadow-camera-right={15}
@@ -1248,9 +1436,14 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
               shadow-camera-bottom={-11}
             />
             <directionalLight
-              position={[-11, 8, -9]}
-              intensity={theme === 'light' ? 0.65 : 0.55}
-              color="#dbeafe"
+              position={[-12, 8, -9]}
+              intensity={theme === 'light' ? 0.78 : 0.62}
+              color="#c6dcf5"
+            />
+            <directionalLight
+              position={[0, 6, -14]}
+              intensity={theme === 'light' ? 0.34 : 0.45}
+              color={theme === 'light' ? '#fde68a' : '#38bdf8'}
             />
 
             <IndustrialSiteGroundAndSky theme={theme} />
@@ -1258,12 +1451,12 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
             {qualityMode === 'high' && (
               <ContactShadows
                 position={[-0.6, -0.29, 0]}
-                opacity={theme === 'light' ? 0.28 : 0.42}
+                opacity={theme === 'light' ? 0.36 : 0.56}
                 scale={28}
-                blur={1.8}
+                blur={1.65}
                 far={4.5}
                 frames={1}
-                resolution={256}
+                resolution={512}
               />
             )}
 
@@ -1317,12 +1510,14 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
 
             {showScenery && <OptionalPlantScenery theme={theme} />}
 
-            <GizmoHelper alignment="bottom-left" margin={[54, 174]}>
-              <GizmoViewport
-                axisColors={['#64748b', '#0f766e', '#64748b']}
-                labelColor={theme === 'light' ? '#1e293b' : '#e8ecef'}
-              />
-            </GizmoHelper>
+            {!isMobile && (
+              <GizmoHelper alignment="bottom-left" margin={[54, 174]}>
+                <GizmoViewport
+                  axisColors={['#64748b', '#0c5e78', '#64748b']}
+                  labelColor={theme === 'light' ? '#14181f' : '#eef2f6'}
+                />
+              </GizmoHelper>
+            )}
 
             <OrbitControls
               ref={controlsRef}
@@ -1331,8 +1526,10 @@ export const PlantScene3D: React.FC<PlantScene3DProps> = ({
               enableZoom
               enableRotate
               minDistance={2.6}
-              maxDistance={36}
-              target={CAMERA_OVERVIEW_SHOT.target}
+              maxDistance={46}
+              target={
+                isMobile ? CAMERA_OVERVIEW_MOBILE.target : CAMERA_OVERVIEW_SHOT.target
+              }
               onStart={() => setHasInteracted(true)}
             />
           </Canvas>

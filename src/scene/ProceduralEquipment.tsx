@@ -576,20 +576,20 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
   const segs = qualityMode === 'high' ? 32 : 16;
   const isXray = viewMode === 'xray';
   const isTempMode = viewMode === 'temperature';
-  const TEAL_ACCENT = '#0f766e';
-  const SELECT_GLOW = theme === 'light' ? '#14b8a6' : '#2dd4bf';
+  const TEAL_ACCENT = theme === 'light' ? '#0c5e78' : '#38bdf8';
+  const SELECT_GLOW = theme === 'light' ? '#0c5e78' : '#38bdf8';
 
   const getCasingMaterialProps = (baseColor: string) => ({
     color: isXray
       ? isSelected
-        ? '#2dd4bf'
+        ? '#38bdf8'
         : '#bae6fd'
       : isTempMode
         ? colorHex
         : baseColor,
     map: isXray || isTempMode ? undefined : textures.castIronMap,
     bumpMap: isXray ? undefined : textures.castIronBump,
-    bumpScale: 0.012,
+    bumpScale: 0.018,
     roughnessMap: isXray ? undefined : textures.machinedSteelRoughness,
     emissive: isSelected
       ? SELECT_GLOW
@@ -599,8 +599,8 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
           ? colorHex
           : '#000000',
     emissiveIntensity: isSelected ? 0.14 : isXray ? 0.24 : isTempMode ? 0.35 : 0.0,
-    metalness: isXray ? 0.15 : 0.78,
-    roughness: isXray ? 0.22 : 0.32,
+    metalness: isXray ? 0.15 : 0.80,
+    roughness: isXray ? 0.22 : 0.34,
     wireframe: false,
     transparent: true,
     opacity: isXray ? 0.26 : 0.98,
@@ -1607,22 +1607,22 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
           <group>
             <ConcreteFoundation width={2.55} depth={2.25} theme={theme} />
             <mesh castShadow receiveShadow geometry={geometries.casing}>
-              <meshStandardMaterial {...getCasingMaterialProps('#848e9a')} />
+              <meshStandardMaterial {...getCasingMaterialProps('#586370')} />
             </mesh>
             <mesh castShadow geometry={geometries.flangesGeo}>
               <meshStandardMaterial
                 map={textures.machinedSteelMap}
-                color={isSelected ? '#2dd4bf' : '#c6cfd8'}
-                metalness={0.86}
-                roughness={0.24}
+                color={isSelected ? TEAL_ACCENT : '#d2dbe3'}
+                metalness={0.88}
+                roughness={0.2}
                 wireframe={isXray}
               />
             </mesh>
             <mesh geometry={geometries.cutEdgesGeo}>
               <meshStandardMaterial
-                color="#dfe6ee"
-                metalness={0.78}
-                roughness={0.22}
+                color="#eef2f6"
+                metalness={0.92}
+                roughness={0.14}
                 wireframe={isXray}
               />
             </mesh>
@@ -1691,13 +1691,13 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
           <group>
             <ConcreteFoundation width={2.05} depth={1.95} theme={theme} />
             <mesh castShadow receiveShadow geometry={geometries.casing}>
-              <meshStandardMaterial {...getCasingMaterialProps('#7c8693')} />
+              <meshStandardMaterial {...getCasingMaterialProps('#5c483d')} />
             </mesh>
             <mesh geometry={geometries.cutEdgesGeo}>
               <meshStandardMaterial
-                color="#dfe6ee"
-                metalness={0.82}
-                roughness={0.22}
+                color="#eef2f6"
+                metalness={0.92}
+                roughness={0.14}
                 wireframe={isXray}
               />
             </mesh>
@@ -1729,22 +1729,22 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
           <group>
             <ConcreteFoundation width={4.3} depth={2.3} theme={theme} />
             <mesh castShadow receiveShadow geometry={geometries.casing}>
-              <meshStandardMaterial {...getCasingMaterialProps('#848e9a')} />
+              <meshStandardMaterial {...getCasingMaterialProps('#586370')} />
             </mesh>
             <mesh castShadow geometry={geometries.flangesGeo}>
               <meshStandardMaterial
                 map={textures.machinedSteelMap}
-                color={isSelected ? '#2dd4bf' : '#cfd8e3'}
-                metalness={0.88}
-                roughness={0.2}
+                color={isSelected ? TEAL_ACCENT : '#d2dbe3'}
+                metalness={0.9}
+                roughness={0.18}
                 wireframe={isXray}
               />
             </mesh>
             <mesh geometry={geometries.cutEdgesGeo}>
               <meshStandardMaterial
-                color="#dfe6ee"
-                metalness={0.8}
-                roughness={0.2}
+                color="#eef2f6"
+                metalness={0.92}
+                roughness={0.14}
                 wireframe={isXray}
               />
             </mesh>
@@ -1801,29 +1801,50 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
 
             <mesh geometry={geometries.superheaterBank}>
               <meshStandardMaterial
-                color={hrsgTubeBanks.superheaterColorHex}
+                map={textures.machinedSteelMap}
+                color={
+                  isTempMode
+                    ? hrsgTubeBanks.superheaterColorHex
+                    : new THREE.Color(hrsgTubeBanks.superheaterColorHex)
+                        .lerp(new THREE.Color('#8f4c38'), 0.35)
+                        .getStyle()
+                }
                 emissive={hrsgTubeBanks.superheaterColorHex}
-                emissiveIntensity={hrsgTubeBanks.superheaterGlow * 0.72}
-                metalness={0.68}
-                roughness={0.28}
+                emissiveIntensity={hrsgTubeBanks.superheaterGlow * 0.44}
+                metalness={0.78}
+                roughness={0.26}
               />
             </mesh>
             <mesh geometry={geometries.evaporatorBank}>
               <meshStandardMaterial
-                color={hrsgTubeBanks.evaporatorColorHex}
+                map={textures.machinedSteelMap}
+                color={
+                  isTempMode
+                    ? hrsgTubeBanks.evaporatorColorHex
+                    : new THREE.Color(hrsgTubeBanks.evaporatorColorHex)
+                        .lerp(new THREE.Color('#7a6c58'), 0.36)
+                        .getStyle()
+                }
                 emissive={hrsgTubeBanks.evaporatorColorHex}
-                emissiveIntensity={hrsgTubeBanks.evaporatorGlow * 0.68}
-                metalness={0.68}
-                roughness={0.28}
+                emissiveIntensity={hrsgTubeBanks.evaporatorGlow * 0.4}
+                metalness={0.78}
+                roughness={0.26}
               />
             </mesh>
             <mesh geometry={geometries.economizerBank}>
               <meshStandardMaterial
-                color={hrsgTubeBanks.economizerColorHex}
+                map={textures.machinedSteelMap}
+                color={
+                  isTempMode
+                    ? hrsgTubeBanks.economizerColorHex
+                    : new THREE.Color(hrsgTubeBanks.economizerColorHex)
+                        .lerp(new THREE.Color('#4b6778'), 0.38)
+                        .getStyle()
+                }
                 emissive={hrsgTubeBanks.economizerColorHex}
-                emissiveIntensity={hrsgTubeBanks.economizerGlow * 0.64}
-                metalness={0.68}
-                roughness={0.28}
+                emissiveIntensity={hrsgTubeBanks.economizerGlow * 0.36}
+                metalness={0.78}
+                roughness={0.26}
               />
             </mesh>
 
@@ -1878,14 +1899,14 @@ export const ProceduralEquipment: React.FC<ProceduralEquipmentProps> = ({
               receiveShadow
               geometry={isXray ? geometries.ghostFullCasing : geometries.casing}
             >
-              <meshStandardMaterial {...getCasingMaterialProps('#a5afb8')} />
+              <meshStandardMaterial {...getCasingMaterialProps('#636e7b')} />
             </mesh>
 
             <mesh geometry={geometries.cutEdgesGeo}>
               <meshStandardMaterial
-                color="#dfe6ee"
-                metalness={0.82}
-                roughness={0.2}
+                color="#eef2f6"
+                metalness={0.92}
+                roughness={0.14}
                 wireframe={isXray}
               />
             </mesh>
@@ -2345,7 +2366,36 @@ export const OptionalPlantScenery: React.FC<{ theme?: ThemeMode }> = ({
       porcelainParts.push(ins);
     }
 
-    // Overhead Pipe Rack H-Frames supporting Main Steam Line
+    // 3 Sagging HV Catenary Conductors from Step-Up Transformer Bushings -> Pylon Crossarm
+    const hvSpans: [[number, number, number], [number, number, number]][] = [
+      [
+        [-5.55, 1.58, -3.52],
+        [-6.05, 3.22, -5.6],
+      ],
+      [
+        [-5.2, 1.58, -3.52],
+        [-5.2, 3.22, -5.6],
+      ],
+      [
+        [-4.85, 1.58, -3.52],
+        [-4.35, 3.22, -5.6],
+      ],
+    ];
+    for (const [start, end] of hvSpans) {
+      const mid: [number, number, number] = [
+        (start[0] + end[0]) * 0.5,
+        Math.min(start[1], end[1]) - 0.16,
+        (start[2] + end[2]) * 0.5,
+      ];
+      const catenary = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(...start),
+        new THREE.Vector3(...mid),
+        new THREE.Vector3(...end),
+      ]);
+      steelParts.push(new THREE.TubeGeometry(catenary, 16, 0.022, 6, false));
+    }
+
+    // Overhead Pipe Rack H-Frames supporting Main Steam Line + Anchor Baseplates
     for (const rx of [-6.5, -2.5, 1.5, 5.5]) {
       const postL = new THREE.BoxGeometry(0.1, 4.35, 0.1);
       postL.translate(rx, 1.9, -2.55);
@@ -2353,6 +2403,9 @@ export const OptionalPlantScenery: React.FC<{ theme?: ThemeMode }> = ({
       const postR = new THREE.BoxGeometry(0.1, 4.35, 0.1);
       postR.translate(rx, 1.9, -2.15);
       steelParts.push(postR);
+      const baseFoot = new THREE.BoxGeometry(0.28, 0.06, 0.68);
+      baseFoot.translate(rx, -0.27, -2.35);
+      steelParts.push(baseFoot);
       const beam = new THREE.BoxGeometry(0.12, 0.12, 0.65);
       beam.translate(rx, 4.02, -2.35);
       steelParts.push(beam);

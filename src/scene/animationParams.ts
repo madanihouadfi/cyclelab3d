@@ -68,6 +68,11 @@ export const CAMERA_OVERVIEW_SHOT: CameraShot = {
   target: [2.2, 1.35, 0.2],
 };
 
+export const CAMERA_OVERVIEW_MOBILE: CameraShot = {
+  position: [-0.8, 15.2, 36.0],
+  target: [-0.8, 1.0, 0.2],
+};
+
 export const CAMERA_PRESETS: Record<CameraPresetId, CameraShot> = {
   overview: CAMERA_OVERVIEW_SHOT,
   gasTrain: {
